@@ -23,6 +23,7 @@ function save() { clearTimeout(saveT); saveT = setTimeout(async () => {
   if (pool) { try { await pool.query("INSERT INTO kv(k,v) VALUES('db',$1) ON CONFLICT (k) DO UPDATE SET v=$1", [j]); } catch (e) { console.error('db save', e.message); } }
   else fs.writeFileSync(DATA, j);
 }, 150); }
+const hashPw = (pw, salt) => crypto.scryptSync(pw, salt, 32).toString('hex');
 const uid = () => crypto.randomBytes(6).toString('hex');
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function newCode() { let c; do { c = Array.from(crypto.randomBytes(6), b => ALPHA[b % ALPHA.length]).join(''); } while (db.salespeople.some(s => s.code === c)); return c; }
@@ -67,7 +68,7 @@ const sseClients = new Set();
 async function notify(n) {
   db.notifications.unshift(n); db.notifications = db.notifications.slice(0, 300); save();
   for (const r of sseClients) r.write(`data: ${JSON.stringify(n)}\n\n`);
-  const what = { in: 'checked IN', out: 'checked OUT', advance: 'requested an ADVANCE', complaint: 'sent a COMPLAINT' }[n.type];
+  const what = { in: 'checked IN', out: 'checked OUT', advance: 'requested an ADVANCE', register: 'CREATED an account', complaint: 'sent a COMPLAINT' }[n.type];
   const text = `Booming: ${n.name} ${what} at ${new Date(n.ts).toLocaleTimeString('en-GB', { timeZone: TZ })}`;
   if (NOTIFY_WEBHOOK) fetch(NOTIFY_WEBHOOK, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, ...n }) }).catch(() => {});
   if (NOTIFY_EMAIL && nodemailer && process.env.SMTP_HOST) {
@@ -83,7 +84,7 @@ function limited(ip, max = 20) { const k = ip + Math.floor(Date.now() / 60000); 
 const json = (res, code, obj) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(obj)); };
 const body = (req) => new Promise((ok) => { let b = ''; req.on('data', c => { b += c; if (b.length > 1e5) req.destroy(); }); req.on('end', () => { try { ok(JSON.parse(b || '{}')); } catch { ok({}); } }); });
 const isAdmin = (req) => { const m = /bm_admin=([a-f0-9]+)/.exec(req.headers.cookie || ''); return m && sessions.has(m[1]); };
-const pub = (s) => ({ target: s.target || 0, id: s.id, name: s.name, nameAr: s.nameAr, phone: s.phone, team: s.team, code: s.code, active: s.active });
+const pub = (s) => ({ selfReg: !!s.selfReg, target: s.target || 0, id: s.id, name: s.name, nameAr: s.nameAr, phone: s.phone, team: s.team, code: s.code, active: s.active });
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 function baseUrl(req) { return PUBLIC_URL || `${req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http'}://${req.headers.host}`; }
 
@@ -104,6 +105,25 @@ function monthReport(month) {
 // ---------- routes ----------
 async function api(req, res, url) {
   const p = url.pathname, m = req.method, ip = req.socket.remoteAddress;
+  if (p === '/api/register' && m === 'POST') {
+    if (limited(ip, 6)) return json(res, 429, { error: 'too_many' });
+    const b = await body(req); const name = String(b.name || '').trim().slice(0, 60), phone = String(b.phone || '').replace(/[^\d+]/g, '').slice(0, 20), pw = String(b.password || '');
+    if (name.length < 2 || phone.length < 8) return json(res, 400, { error: 'need' });
+    if (pw.length < 6) return json(res, 400, { error: 'short_pw' });
+    if (db.salespeople.some(x => x.phone === phone && x.passHash)) return json(res, 409, { error: 'exists' });
+    const salt = crypto.randomBytes(8).toString('hex');
+    const s = { id: uid(), name, nameAr: /[\u0600-\u06FF]/.test(name) ? name : '', phone, team: '', target: 0, code: newCode(), active: true, created: Date.now(), selfReg: true, salt, passHash: hashPw(pw, salt) };
+    db.salespeople.push(s); save();
+    notify({ id: uid(), salesId: s.id, name: s.name, nameAr: s.nameAr, type: 'register', ts: Date.now() });
+    return json(res, 200, { ok: true, code: s.code });
+  }
+  if (p === '/api/login' && m === 'POST') {
+    if (limited(ip, 10)) return json(res, 429, { error: 'too_many' });
+    const b = await body(req); const phone = String(b.phone || '').replace(/[^\d+]/g, '');
+    const s = db.salespeople.find(x => x.phone === phone && x.passHash && x.active);
+    if (!s || hashPw(String(b.password || ''), s.salt) !== s.passHash) return json(res, 401, { error: 'bad_login' });
+    return json(res, 200, { ok: true, code: s.code });
+  }
   if (p === '/api/checkin' && m === 'POST') {
     if (limited(ip, 15)) return json(res, 429, { error: 'too_many' });
     const b = await body(req); const code = String(b.code || '').trim().toUpperCase();
@@ -118,6 +138,13 @@ async function api(req, res, url) {
     save();
     notify({ id: uid(), salesId: s.id, name: s.name, nameAr: s.nameAr, type, ts: now, lat, lon });
     return json(res, 200, { ok: true, type, name: s.name, nameAr: s.nameAr, ts: now });
+  }
+  if (p === '/api/qr' && m === 'GET') {
+    if (limited(ip, 30)) return json(res, 429, { error: 'too_many' });
+    const s = db.salespeople.find(x => x.code === String(url.searchParams.get('code') || '').trim().toUpperCase() && x.active);
+    if (!s) return json(res, 404, { error: 'bad_code' });
+    const svg = await QRCode.toString(`${baseUrl(req)}/checkin.html?c=${s.code}`, { type: 'svg', margin: 1, color: { dark: '#14102b', light: '#ffffff' } });
+    res.writeHead(200, { 'content-type': 'image/svg+xml', 'cache-control': 'no-store' }); return res.end(svg);
   }
   if (p === '/api/my' && m === 'POST') {
     if (limited(ip, 30)) return json(res, 429, { error: 'too_many' });
