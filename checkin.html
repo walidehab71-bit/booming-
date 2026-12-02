@@ -26,7 +26,7 @@ textarea{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)
 .typing:after{content:"|";margin-inline-start:2px;animation:blink .6s infinite}@keyframes blink{50%{opacity:0}}
 #nm{min-height:30px}.card.welcome{animation:pop .6s cubic-bezier(.2,.9,.3,1.3) both}@keyframes pop{from{transform:scale(.9) translateY(20px);opacity:0}}
 .cf{position:fixed;width:9px;height:9px;border-radius:2px;pointer-events:none;z-index:99;animation:fly 1.2s ease-out forwards}@keyframes fly{to{transform:translate(var(--x),calc(var(--y) + 260px)) rotate(540deg);opacity:0}}
-.ovb{text-align:center}#ov{position:fixed;inset:0;z-index:90;background:rgba(11,8,32,.94);display:grid;place-items:center;animation:pop .4s both}#ov h2{font-size:30px;margin:14px 0 6px;min-height:38px}#ov p{color:var(--mut);font-size:18px}
+#ov.hide{display:none}.ovb{text-align:center}#ov{position:fixed;inset:0;z-index:90;background:rgba(11,8,32,.94);display:grid;place-items:center;animation:pop .4s both}#ov h2{font-size:30px;margin:14px 0 6px;min-height:38px}#ov p{color:var(--mut);font-size:18px}
 .chk2{width:120px;height:120px;border-radius:50%;margin:auto;display:grid;place-items:center;font-size:64px;color:#fff;animation:pop .6s cubic-bezier(.2,.9,.3,1.4) both}.chk2.in{background:linear-gradient(135deg,var(--g),#18a37e)}.chk2.out{background:linear-gradient(135deg,var(--o),#ff4d6d)}
 </style></head><body><div class="orbs"><b></b><b></b><b></b></div>
 <div class="wrap"><div class="top"><a href="/" class="logo"><i>B</i>Booming</a><button class="lang" onclick="toggleLang()"></button></div>
