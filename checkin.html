@@ -90,4 +90,5 @@ const QP=new URLSearchParams(location.search),TOK=QP.get('t');if(TOK){sessionSto
 const saved=localStorage.getItem('bm_code');
 async function afterLogin(){const tk=sessionStorage.getItem('bm_t');if(tk&&ME){sessionStorage.removeItem('bm_t');setTimeout(()=>punchTok(tk),500)}}
 if(saved){enter(saved).then(afterLogin)}else if(sessionStorage.getItem('bm_t')){msg('m1','need_login')}
+if(location.pathname==='/signup'||QP.get('signup'))setTimeout(()=>{try{auth(2)}catch(e){}},300);
 </script></body></html>
