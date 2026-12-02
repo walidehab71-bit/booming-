@@ -1,0 +1,22 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Booming | QR</title><link rel="stylesheet" href="common.css">
+<style>
+body{display:grid;place-items:center;min-height:100vh;text-align:center}
+.wrapq{padding:24px}.qrbox{background:#fff;border-radius:28px;padding:18px;width:min(78vw,420px);margin:18px auto;box-shadow:0 0 0 0 rgba(124,92,255,.6);animation:glow 2s infinite}
+@keyframes glow{70%{box-shadow:0 0 0 28px rgba(124,92,255,0)}}
+.qrbox svg{width:100%;height:auto;display:block;animation:pop .5s both}@keyframes pop{from{opacity:0;transform:scale(.92)}}
+.bar2{height:8px;border-radius:9px;background:rgba(255,255,255,.12);width:min(78vw,420px);margin:0 auto;overflow:hidden}.bar2 i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--o),var(--p2));transition:width 1s linear}
+.hide{display:none}h1{font-size:28px;margin:6px 0}
+</style></head><body><div class="orbs"><b></b><b></b><b></b></div>
+<div class="wrapq"><div class="logo" style="justify-content:center"><i>B</i>Booming</div>
+<div id="lg" class="card hide" style="padding:22px;max-width:340px;margin:20px auto"><p class="mut">Admin password / باسورد الإدارة</p><input id="pw" type="password"><button class="btn pri" style="width:100%;justify-content:center;margin-top:12px" onclick="login()">OK</button><div id="e" class="mut"></div></div>
+<div id="qq" class="hide"><h1>امسح بكاميرا الموبايل للحضور والانصراف</h1><p class="mut">Scan with your phone camera to check in / out</p>
+<div class="qrbox" id="box"></div><div class="bar2"><i id="bar"></i></div><p class="mut" style="margin-top:10px">الكود بيتغير كل 30 ثانية / changes every 30 seconds</p></div></div>
+<script>
+let exp=0,win=30000,busy=false;
+async function load(){if(busy)return;busy=true;try{const r=await fetch('/api/admin/qrscreen');if(r.status===401){document.getElementById('lg').classList.remove('hide');document.getElementById('qq').classList.add('hide');return}
+const d=await r.json();document.getElementById('lg').classList.add('hide');document.getElementById('qq').classList.remove('hide');document.getElementById('box').innerHTML=d.svg;exp=Date.now()+d.expiresIn;win=d.win}finally{busy=false}}
+async function login(){const r=await fetch('/api/admin/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:document.getElementById('pw').value})});if(!r.ok)return document.getElementById('e').textContent='Wrong password';load()}
+document.getElementById('pw').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
+setInterval(()=>{const left=exp-Date.now();document.getElementById('bar').style.width=Math.max(0,Math.min(100,left/win*100))+'%';if(left<=500&&exp)load()},1000);load();
+</script></body></html>
