@@ -88,16 +88,24 @@ const pub = (s) => ({ selfReg: !!s.selfReg, target: s.target || 0, id: s.id, nam
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 function baseUrl(req) { return PUBLIC_URL || `${req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http'}://${req.headers.host}`; }
 
+// Work starts 11:00, grace until 12:00, after 12:00 half-day deduction, after 13:00 full-day deduction. Workday = 9 hours.
+const START_MIN = 11 * 60, GRACE_MIN = 60, HALF_AFTER = START_MIN + GRACE_MIN, FULL_AFTER = START_MIN + 120, WORK_HOURS = 9;
+function lateStatus(ts) {
+  const p = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(ts));
+  const m = +p.find(x => x.type === 'hour').value % 24 * 60 + +p.find(x => x.type === 'minute').value;
+  if (m <= START_MIN) return 'ontime'; if (m <= HALF_AFTER) return 'grace'; if (m <= FULL_AFTER) return 'half'; return 'full';
+}
 function monthReport(month) {
   const rows = db.salespeople.filter(s => s.active).map(s => {
     const recs = db.attendance.filter(a => a.salesId === s.id && a.day.startsWith(month));
     const days = new Set(recs.map(r => r.day)).size;
     const ms = recs.reduce((t, r) => t + ((r.out || r.in) - r.in), 0);
-    const late = recs.filter(r => { const h = +new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).format(r.in).replace(':', ''); return h > 915; }).length;
+    const st = recs.map(r => lateStatus(r.in));
+    const late = st.filter(x => x !== 'ontime').length, half = st.filter(x => x === 'half').length, full = st.filter(x => x === 'full').length;
     const leads = db.leads.filter(l => l.salesId === s.id && new Date(l.created).toISOString().startsWith(month));
     const won = leads.filter(l => l.status === 'won');
     const revenue = won.reduce((t, l) => t + l.value, 0), target = s.target || 0;
-    return { id: s.id, name: s.name, nameAr: s.nameAr, team: s.team, target, pct: target ? Math.round(revenue / target * 100) : 0, days, hours: +(ms / 36e5).toFixed(1), late, leads: leads.length, won: won.length, revenue };
+    return { id: s.id, name: s.name, nameAr: s.nameAr, team: s.team, target, pct: target ? Math.round(revenue / target * 100) : 0, days, hours: +(ms / 36e5).toFixed(1), expected: days * WORK_HOURS, late, half, full, deduct: half * 0.5 + full, leads: leads.length, won: won.length, revenue };
   });
   return rows;
 }
@@ -137,7 +145,7 @@ async function api(req, res, url) {
     else { db.attendance.push({ id: uid(), salesId: s.id, day, in: now, out: null, lat, lon }); type = 'in'; }
     save();
     notify({ id: uid(), salesId: s.id, name: s.name, nameAr: s.nameAr, type, ts: now, lat, lon });
-    return json(res, 200, { ok: true, type, name: s.name, nameAr: s.nameAr, ts: now });
+    return json(res, 200, { ok: true, type, name: s.name, nameAr: s.nameAr, ts: now, late: type === 'in' ? lateStatus(now) : null });
   }
   if (p === '/api/qr' && m === 'GET') {
     if (limited(ip, 30)) return json(res, 429, { error: 'too_many' });
@@ -233,7 +241,7 @@ async function api(req, res, url) {
     if (mm && m === 'PATCH') { const q = db.requests.find(x => x.id === mm[1]); if (!q) return json(res, 404, { error: 'nf' }); const b = await body(req); if (['pending', 'approved', 'rejected', 'resolved'].includes(b.status)) q.status = b.status; save(); return json(res, 200, q); }
     if (p === '/api/admin/report.csv') {
       const month = url.searchParams.get('month') || dayKey(new Date()).slice(0, 7);
-      const csv = '\ufeffname,team,days_present,hours,late_days,leads,won,revenue\n' + monthReport(month).map(r => [r.name, r.team, r.target, r.pct, r.days, r.hours, r.late, r.leads, r.won, r.revenue].join(',')).join('\n');
+      const csv = '\ufeffname,team,target,target_pct,days_present,hours,expected_hours,late_days,half_day_deductions,full_day_deductions,deduction_days,leads,won,revenue\n' + monthReport(month).map(r => [r.name, r.team, r.target, r.pct, r.days, r.hours, r.expected, r.late, r.half, r.full, r.deduct, r.leads, r.won, r.revenue].join(',')).join('\n');
       res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename=booming-${month}.csv` }); return res.end(csv);
     }
   }
