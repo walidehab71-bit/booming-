@@ -1,0 +1,95 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Booming | Admin</title><link rel="stylesheet" href="common.css">
+<style>
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+aside{padding:22px 16px;border-inline-end:1px solid var(--line);background:rgba(11,8,32,.6);backdrop-filter:blur(14px);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px}
+aside .logo{margin-bottom:20px}
+.nav{padding:11px 14px;border-radius:12px;cursor:pointer;color:var(--mut);font-weight:600;display:flex;gap:10px;align-items:center;transition:.2s;position:relative}
+.nav:hover{background:var(--card);color:var(--txt)}.nav.act{background:linear-gradient(135deg,rgba(255,122,61,.22),rgba(124,92,255,.25));color:#fff}
+.badge{background:var(--r);color:#fff;border-radius:99px;font-size:11px;padding:1px 7px;margin-inline-start:auto}
+main{padding:26px 3vw;min-width:0}
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;gap:10px;flex-wrap:wrap}
+h1{font-size:26px}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.kp .card{padding:20px;animation:up .6s both}.kp b{font-size:34px;display:block}.kp span{color:var(--mut);font-size:13px}
+@keyframes up{from{opacity:0;transform:translateY(16px)}}
+.cols{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+.card.p{padding:20px;overflow:auto}
+h3{margin-bottom:12px;font-size:17px}
+table{width:100%;border-collapse:collapse;font-size:14px}th{color:var(--mut);font-weight:600;text-align:start;padding:8px;font-size:12px;white-space:nowrap}td{padding:10px 8px;border-top:1px solid var(--line)}
+tr{animation:up .4s both}
+.st{display:inline-block;padding:3px 11px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap}
+.st.in,.st.approved,.st.resolved,.st.won{background:rgba(34,211,160,.15);color:var(--g)}.st.out,.st.new,.st.contacted{background:rgba(169,164,207,.15);color:var(--mut)}.st.absent,.st.rejected,.st.lost{background:rgba(255,92,122,.15);color:var(--r)}.st.pending,.st.visit,.st.negotiation{background:rgba(255,176,61,.15);color:var(--o2)}
+.bar{height:8px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden;min-width:80px}.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--o),var(--p2));transition:width 1.2s}
+.feed div{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);margin-bottom:8px;display:flex;gap:10px;align-items:center;animation:slide .5s both;font-size:14px}
+@keyframes slide{from{opacity:0;transform:translateX(-24px)}}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}.dot.in{background:var(--g);box-shadow:0 0 12px var(--g)}.dot.out{background:var(--o)}.dot.advance{background:var(--o2)}.dot.complaint{background:var(--r)}
+.live{display:inline-flex;gap:6px;align-items:center;font-size:12px;color:var(--g)}.live:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--g);animation:pulse 1.6s infinite}
+.mut{color:var(--mut)}
+.modal{position:fixed;inset:0;background:rgba(5,3,20,.75);display:none;place-items:center;z-index:20;backdrop-filter:blur(6px)}.modal.on{display:grid}
+.mb{background:#17113b;border:1px solid var(--line);border-radius:22px;padding:26px;width:min(380px,92vw);text-align:center;animation:up .3s both}
+.mb img{width:240px;background:#fff;border-radius:16px;margin:12px auto;display:block}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end;margin-bottom:16px}
+.tw{position:fixed;bottom:22px;inset-inline-end:22px;z-index:30;display:grid;gap:8px}
+.tw div{background:#1d1650;border:1px solid var(--p2);padding:14px 18px;border-radius:14px;animation:slide .4s both;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+.login{min-height:100vh;display:grid;place-items:center;padding:20px}.login .card{padding:34px;width:min(380px,100%)}
+.hide{display:none!important}.act-btns{display:flex;gap:6px}
+.btn.g{border-color:var(--g);color:var(--g)}.btn.d{border-color:var(--r);color:var(--r)}
+.top-m{display:none}
+@media(max-width:900px){.app{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;overflow-x:auto;padding:10px}aside .logo{display:none}.nav{white-space:nowrap}.kp{grid-template-columns:1fr 1fr}.cols{grid-template-columns:1fr}}
+</style></head><body><div class="orbs"><b></b><b></b><b></b></div>
+<div id="login" class="login hide"><div class="card"><div class="logo" style="margin-bottom:18px"><i>B</i>Booming</div><h2 style="margin-bottom:14px" data-i="adm"></h2><label data-i="pw"></label><input id="pwd" type="password" autocomplete="current-password"><button class="btn pri" style="width:100%;justify-content:center;margin-top:16px" onclick="login()" data-i="in"></button><p id="lerr" style="color:var(--r);margin-top:10px"></p><div style="text-align:center;margin-top:12px"><button class="lang" onclick="toggleLang()"></button></div></div></div>
+<div id="app" class="app hide"><aside><a href="/" class="logo"><i>B</i>Booming</a>
+<div class="nav act" data-v="ov" onclick="go('ov')">📈 <span data-i="n_ov"></span></div><div class="nav" data-v="sp" onclick="go('sp')">👥 <span data-i="n_sp"></span></div><div class="nav" data-v="at" onclick="go('at')">🕘 <span data-i="n_at"></span></div><div class="nav" data-v="rp" onclick="go('rp')">🎯 <span data-i="n_rp"></span></div><div class="nav" data-v="sl" onclick="go('sl')">💼 <span data-i="n_sl"></span></div><div class="nav" data-v="rq" onclick="go('rq')">📨 <span data-i="n_rq"></span><span class="badge hide" id="bdg"></span></div>
+<div style="margin-top:auto;display:grid;gap:8px"><button class="lang" onclick="toggleLang()"></button><button class="btn sm" onclick="logout()" data-i="out"></button></div></aside>
+<main id="main"></main></div>
+<div class="modal" id="md" onclick="if(event.target===this)this.classList.remove('on')"><div class="mb" id="mb"></div></div><div class="tw" id="tw"></div>
+<script>
+window.I18N={en:{adm:"Admin login",pw:"Password",in:"Sign in",out:"Sign out",bad:"Wrong password",n_ov:"Overview",n_sp:"Salespeople",n_at:"Attendance",n_rp:"Performance",n_sl:"Sales",n_rq:"Requests",
+k1:"Salespeople",k2:"In now",k3:"Absent today",k4:"Pending requests",live:"Live",feed:"Live activity",today:"Today",name:"Name",team:"Team",status:"Status",since:"Time",target:"Monthly target",ach:"Achieved",code:"Code",qr:"QR / Code",regen:"New code",del:"Remove",add:"Add salesperson",nm:"Name (English)",nma:"Name (Arabic)",ph:"Phone",tm:"Team",tg:"Target (EGP)",s_in:"In",s_out:"Out",s_absent:"Absent",in_t:"Check-in",out_t:"Check-out",date:"Date",hrs:"Hours",loc:"Location",month:"Month",days:"Days present",late:"Late days",leads:"Leads",won:"Won",rev:"Revenue",csv:"Export CSV",client:"Client",project:"Project",value:"Value (EGP)",addl:"Add lead",sp:"Salesperson",kind:"Type",amt:"Amount",txt:"Details",adv:"Advance",cmp:"Complaint",ok:"Approve",no:"Reject",done:"Mark received",pending:"Pending",approved:"Approved",rejected:"Rejected",resolved:"Received",new:"New",contacted:"Contacted",visit:"Visit",negotiation:"Negotiation",lost:"Lost",printqr:"Scan to check in. Keep it private.",confirm:"Remove this salesperson?",regenc:"Old code will stop working. Continue?",chin:"checked in",chout:"checked out",chadv:"requested an advance",chcmp:"sent a complaint",perf:"Performance vs target",notif:"Notifications: in this dashboard (live).",nem:"Email: on",nem0:"Email: off (set SMTP, see guide)",nwa:"WhatsApp: later (needs Business API)",none:"Nothing yet",all:"All"},
+ar:{adm:"دخول الإدارة",pw:"كلمة المرور",in:"دخول",out:"خروج",bad:"كلمة المرور غير صحيحة",n_ov:"نظرة عامة",n_sp:"المندوبين",n_at:"الحضور",n_rp:"الأداء",n_sl:"المبيعات",n_rq:"الطلبات",
+k1:"المندوبين",k2:"حاضرين الآن",k3:"غائبين اليوم",k4:"طلبات معلقة",live:"مباشر",feed:"النشاط المباشر",today:"اليوم",name:"الاسم",team:"الفريق",status:"الحالة",since:"الوقت",target:"الهدف الشهري",ach:"المحقق",code:"الكود",qr:"QR / الكود",regen:"كود جديد",del:"حذف",add:"إضافة مندوب",nm:"الاسم (إنجليزي)",nma:"الاسم (عربي)",ph:"الموبايل",tm:"الفريق",tg:"الهدف (ج.م)",s_in:"حاضر",s_out:"انصرف",s_absent:"غائب",in_t:"الحضور",out_t:"الانصراف",date:"التاريخ",hrs:"الساعات",loc:"الموقع",month:"الشهر",days:"أيام الحضور",late:"أيام التأخير",leads:"العملاء",won:"تم البيع",rev:"الإيرادات",csv:"تصدير CSV",client:"العميل",project:"المشروع",value:"القيمة (ج.م)",addl:"إضافة عميل",sp:"المندوب",kind:"النوع",amt:"المبلغ",txt:"التفاصيل",adv:"سلفة",cmp:"شكوى",ok:"موافقة",no:"رفض",done:"تم الاستلام",pending:"معلق",approved:"موافق عليه",rejected:"مرفوض",resolved:"تم الاستلام",new:"جديد",contacted:"تم التواصل",visit:"معاينة",negotiation:"تفاوض",lost:"خسارة",printqr:"امسح للتسجيل. لا تشاركه مع أحد.",confirm:"حذف هذا المندوب؟",regenc:"الكود القديم سيتوقف. متابعة؟",chin:"سجل حضور",chout:"سجل انصراف",chadv:"طلب سلفة",chcmp:"أرسل شكوى",perf:"الأداء مقابل الهدف",notif:"التنبيهات: داخل هذه اللوحة (مباشر).",nem:"الإيميل: يعمل",nem0:"الإيميل: متوقف (اضبط SMTP، راجع الدليل)",nwa:"واتساب: لاحقاً (يحتاج Business API)",none:"لا شيء بعد",all:"الكل"}};
+</script><script src="common.js"></script><script>
+const $=id=>document.getElementById(id);let V='ov',S=null,es=null;
+const api=async(u,o)=>{const r=await fetch(u,o&&{method:o.m,headers:{'content-type':'application/json'},body:o.b&&JSON.stringify(o.b)});if(r.status===401){showLogin();throw 0}return r.json()};
+const showLogin=()=>{$('login').classList.remove('hide');$('app').classList.add('hide')};
+async function login(){const r=await fetch('/api/admin/login',{method:'POST',body:JSON.stringify({password:$('pwd').value})});if(r.ok)init();else $('lerr').textContent=t('bad')}
+async function logout(){await fetch('/api/admin/logout');location.reload()}
+async function init(){try{S=await api('/api/admin/state')}catch(e){return}$('login').classList.add('hide');$('app').classList.remove('hide');render();
+ if(!es){es=new EventSource('/api/admin/events');es.onmessage=async e=>{const n=JSON.parse(e.data);toast(n);S=await api('/api/admin/state');render()}}}
+function go(v){V=v;document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('act',n.dataset.v===v));render()}
+const evt=n=>({in:t('chin'),out:t('chout'),advance:t('chadv'),complaint:t('chcmp')}[n.type]);
+function toast(n){const d=document.createElement('div');d.innerHTML=`<b>${esc(nm(n))}</b> ${evt(n)}`;$('tw').appendChild(d);setTimeout(()=>d.remove(),6000)}
+const pbar=p=>`<div style="display:flex;align-items:center;gap:8px"><div class="bar" style="flex:1"><i style="width:${Math.min(100,p)}%"></i></div><b>${p}%</b></div>`;
+const stt=s=>`<span class="st ${s}">${t(s.startsWith('s_')?s:(['in','out','absent'].includes(s)?'s_'+s:s))}</span>`;
+async function render(){if(!S)return;const m=$('main');const bd=$('bdg');bd.textContent=S.pending;bd.classList.toggle('hide',!S.pending);
+ const heads={ov:'n_ov',sp:'n_sp',at:'n_at',rp:'n_rp',sl:'n_sl',rq:'n_rq'};
+ let h=`<div class="head"><h1>${t(heads[V])}</h1><span class="live">${t('live')}</span></div>`;
+ if(V==='ov'){const inn=S.people.filter(p=>p.status==='in').length,ab=S.people.filter(p=>p.status==='absent').length;const rp=(await api('/api/admin/report')).rows;
+  h+=`<div class="kp"><div class="card"><b>${S.people.filter(p=>p.active).length}</b><span>${t('k1')}</span></div><div class="card"><b style="color:var(--g)">${inn}</b><span>${t('k2')}</span></div><div class="card"><b style="color:var(--r)">${ab}</b><span>${t('k3')}</span></div><div class="card"><b style="color:var(--o2)">${S.pending}</b><span>${t('k4')}</span></div></div>
+  <div class="cols"><div class="card p"><h3>${t('today')}</h3><table><tr><th>${t('name')}</th><th>${t('team')}</th><th>${t('status')}</th><th>${t('since')}</th></tr>${S.people.filter(p=>p.active).map(p=>`<tr><td>${esc(nm(p))}</td><td class="mut">${esc(p.team)}</td><td>${stt(p.status)}</td><td>${fmtT(p.since)}</td></tr>`).join('')}</table></div>
+  <div class="card p"><h3>${t('feed')}</h3><div class="feed">${S.notifications.slice(0,8).map(n=>`<div><span class="dot ${n.type}"></span><span><b>${esc(nm(n))}</b> ${evt(n)}<br><span class="mut">${fmtD(n.ts)} ${fmtT(n.ts)}</span></span></div>`).join('')||t('none')}</div>
+  <p class="mut" style="font-size:12px;margin-top:10px">${t('notif')}<br>${S.config.email?t('nem'):t('nem0')}<br>${t('nwa')}</p></div></div>
+  <div class="card p" style="margin-top:16px"><h3>${t('perf')}</h3><table><tr><th>${t('name')}</th><th style="width:40%">${t('ach')}</th><th>${t('rev')}</th></tr>${rp.map(r=>`<tr><td>${esc(nm(r))}</td><td>${pbar(r.pct)}</td><td>${money(r.revenue)}</td></tr>`).join('')}</table></div>`}
+ if(V==='sp'){const rp=(await api('/api/admin/report')).rows;const pc={};rp.forEach(r=>pc[r.id]=r.pct);
+  h+=`<div class="card p"><h3>${t('add')}</h3><div class="form"><div><label>${t('nm')}</label><input id="a1"></div><div><label>${t('nma')}</label><input id="a2"></div><div><label>${t('ph')}</label><input id="a3"></div><div><label>${t('tm')}</label><input id="a4"></div><div><label>${t('tg')}</label><input id="a5" type="number"></div><button class="btn pri" onclick="addSp()">+ ${t('add')}</button></div></div>
+  <div class="card p" style="margin-top:16px"><table><tr><th>${t('name')}</th><th>${t('team')}</th><th>${t('target')}</th><th>${t('ach')}</th><th>${t('code')}</th><th></th></tr>${S.people.filter(p=>p.active).map(p=>`<tr><td>${esc(nm(p))}<br><span class="mut">${esc(p.phone)}</span></td><td>${esc(p.team)}</td><td>${money(p.target)}</td><td style="min-width:140px">${pbar(pc[p.id]||0)}</td><td><b style="letter-spacing:2px">${esc(p.code)}</b></td><td><div class="act-btns"><button class="btn sm" onclick="showQr('${p.id}')">${t('qr')}</button><button class="btn sm" onclick="regen('${p.id}')">${t('regen')}</button><button class="btn sm d" onclick="rm('${p.id}')">✕</button></div></td></tr>`).join('')}</table></div>`}
+ if(V==='at'){const r=(await api('/api/admin/attendance')).rows;h+=`<div class="card p"><table><tr><th>${t('date')}</th><th>${t('name')}</th><th>${t('in_t')}</th><th>${t('out_t')}</th><th>${t('hrs')}</th><th>${t('loc')}</th></tr>${r.map(a=>`<tr><td>${fmtD(a.in)}</td><td>${esc(nm(a))}</td><td>${fmtT(a.in)}</td><td>${a.out?fmtT(a.out):'<span class="st in">'+t('s_in')+'</span>'}</td><td>${a.out?((a.out-a.in)/36e5).toFixed(1):'-'}</td><td>${a.lat?`<a class="mut" target="_blank" href="https://maps.google.com/?q=${a.lat},${a.lon}">📍</a>`:'-'}</td></tr>`).join('')}</table></div>`}
+ if(V==='rp'){const d=await api('/api/admin/report');h+=`<div class="head" style="margin-top:-8px"><span class="mut">${t('month')}: ${d.month}</span><a class="btn sm" href="/api/admin/report.csv">⬇ ${t('csv')}</a></div><div class="card p"><table><tr><th>${t('name')}</th><th>${t('target')}</th><th style="width:22%">${t('ach')}</th><th>${t('days')}</th><th>${t('hrs')}</th><th>${t('late')}</th><th>${t('leads')}</th><th>${t('won')}</th><th>${t('rev')}</th></tr>${d.rows.map(r=>`<tr><td>${esc(nm(r))}</td><td>${money(r.target)}</td><td>${pbar(r.pct)}</td><td>${r.days}</td><td>${r.hours}</td><td>${r.late}</td><td>${r.leads}</td><td>${r.won}</td><td>${money(r.revenue)}</td></tr>`).join('')}</table></div>`}
+ if(V==='sl'){const r=(await api('/api/admin/leads')).rows;const sts=['new','contacted','visit','negotiation','won','lost'];
+  h+=`<div class="card p"><h3>${t('addl')}</h3><div class="form"><div><label>${t('client')}</label><input id="l1"></div><div><label>${t('project')}</label><input id="l2"></div><div><label>${t('value')}</label><input id="l3" type="number"></div><div><label>${t('sp')}</label><select id="l4">${S.people.filter(p=>p.active).map(p=>`<option value="${p.id}">${esc(nm(p))}</option>`).join('')}</select></div><button class="btn pri" onclick="addLead()">+ ${t('addl')}</button></div></div>
+  <div class="card p" style="margin-top:16px"><table><tr><th>${t('client')}</th><th>${t('project')}</th><th>${t('sp')}</th><th>${t('value')}</th><th>${t('status')}</th></tr>${r.map(l=>`<tr><td>${esc(l.client)}</td><td>${esc(l.project)}</td><td>${esc(nm(l))}</td><td>${money(l.value)}</td><td><select style="padding:6px;width:auto" onchange="setLead('${l.id}',this.value)">${sts.map(s=>`<option value="${s}" ${s===l.status?'selected':''}>${t(s)}</option>`).join('')}</select></td></tr>`).join('')}</table></div>`}
+ if(V==='rq'){const r=(await api('/api/admin/requests')).rows;h+=`<div class="card p"><table><tr><th>${t('kind')}</th><th>${t('sp')}</th><th>${t('amt')}</th><th>${t('txt')}</th><th>${t('date')}</th><th>${t('status')}</th><th></th></tr>${r.map(q=>`<tr><td><span class="st ${q.kind==='advance'?'pending':'lost'}">${t(q.kind==='advance'?'adv':'cmp')}</span></td><td>${esc(nm(q))}</td><td>${q.amount?money(q.amount):'-'}</td><td style="max-width:320px">${esc(q.text)}</td><td>${fmtD(q.created)}</td><td>${stt(q.status)}</td><td>${q.status==='pending'?`<div class="act-btns">${q.kind==='advance'?`<button class="btn sm g" onclick="setReq('${q.id}','approved')">${t('ok')}</button><button class="btn sm d" onclick="setReq('${q.id}','rejected')">${t('no')}</button>`:`<button class="btn sm g" onclick="setReq('${q.id}','resolved')">${t('done')}</button>`}</div>`:''}</td></tr>`).join('')}</table></div>`}
+ m.innerHTML=h}
+const P=(u,b,m='POST')=>api(u,{m,b});
+async function addSp(){const b={name:$('a1').value,nameAr:$('a2').value,phone:$('a3').value,team:$('a4').value,target:$('a5').value};if(!b.name)return;const s=await P('/api/admin/salespeople',b);S=await api('/api/admin/state');render();showQr(s.id)}
+async function showQr(id){const p=S.people.find(x=>x.id===id);$('mb').innerHTML=`<h3>${esc(nm(p))}</h3><img src="/api/admin/qr/${id}?${Date.now()}"><div style="font-size:30px;letter-spacing:6px;font-weight:800">${esc(p.code)}</div><p class="mut" style="margin:8px 0 14px">${t('printqr')}</p><a class="btn sm" href="/api/admin/qr/${id}" download="booming-${esc(p.code)}.svg">⬇ SVG</a> <button class="btn sm" onclick="window.print()">🖨</button>`;$('md').classList.add('on')}
+async function regen(id){if(!confirm(t('regenc')))return;const p=await P('/api/admin/salespeople/'+id+'/regen');S=await api('/api/admin/state');render();showQr(id)}
+async function rm(id){if(!confirm(t('confirm')))return;await P('/api/admin/salespeople/'+id,null,'DELETE');S=await api('/api/admin/state');render()}
+async function addLead(){const b={client:$('l1').value,project:$('l2').value,value:$('l3').value,salesId:$('l4').value};if(!b.client)return;await P('/api/admin/leads',b);render()}
+async function setLead(id,s){await P('/api/admin/leads/'+id,{status:s},'PATCH');S=await api('/api/admin/state');render()}
+async function setReq(id,s){await P('/api/admin/requests/'+id,{status:s},'PATCH');S=await api('/api/admin/state');render()}
+window.onLang=()=>{if(S)render()};
+$('pwd').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
+applyLang();init().catch(()=>{});
+</script></body></html>

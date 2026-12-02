@@ -1,0 +1,62 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Booming | Sales Attendance & Performance</title><link rel="stylesheet" href="common.css">
+<style>
+nav{display:flex;justify-content:space-between;align-items:center;padding:20px 5vw;position:sticky;top:0;z-index:5;backdrop-filter:blur(14px);background:rgba(11,8,32,.55)}
+nav .r{display:flex;gap:12px;align-items:center}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding:70px 5vw 60px;max-width:1280px;margin:auto}
+.hero h1{font-size:clamp(38px,6vw,72px);line-height:1.08;font-weight:800;margin:14px 0 18px}
+.hero p{color:var(--mut);font-size:19px;max-width:560px}
+.tag{display:inline-block;padding:6px 14px;border-radius:99px;background:rgba(255,122,61,.14);color:var(--o2);font-size:13px;font-weight:700;border:1px solid rgba(255,122,61,.3)}
+.cta{display:flex;gap:14px;margin-top:30px;flex-wrap:wrap}
+.phone{width:290px;margin:auto;border-radius:38px;border:2px solid var(--line);background:linear-gradient(160deg,#1c1450,#0e0a2a);padding:22px;box-shadow:0 40px 90px -20px rgba(124,92,255,.55);animation:bob 6s ease-in-out infinite;position:relative}
+@keyframes bob{50%{transform:translateY(-16px) rotate(-1deg)}}
+.qr{width:170px;height:170px;margin:14px auto;border-radius:18px;background:#fff;display:grid;grid-template-columns:repeat(9,1fr);gap:3px;padding:12px;position:relative;overflow:hidden}
+.qr s{background:#14102b;border-radius:2px;animation:blink 3s infinite}.qr s:nth-child(3n){animation-delay:-1s}.qr s:nth-child(4n){opacity:0}.qr s:nth-child(5n){animation-delay:-2s}
+@keyframes blink{50%{opacity:.25}}
+.qr:after{content:"";position:absolute;left:0;right:0;height:3px;background:var(--o);box-shadow:0 0 18px var(--o);animation:scan 2.2s ease-in-out infinite}
+@keyframes scan{0%,100%{top:6%}50%{top:92%}}
+.toast{position:absolute;inset-inline:-30px;bottom:-26px;padding:12px 16px;border-radius:16px;background:rgba(34,211,160,.15);border:1px solid var(--g);backdrop-filter:blur(10px);font-size:14px;font-weight:600;color:var(--g);animation:pop 5s infinite}
+@keyframes pop{0%,15%{opacity:0;transform:translateY(20px)}25%,85%{opacity:1;transform:none}100%{opacity:0}}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;max-width:1100px;margin:30px auto;padding:0 5vw}
+.stats div{padding:24px;text-align:center}.stats b{font-size:38px;display:block}.stats span{color:var(--mut);font-size:14px}
+section{max-width:1200px;margin:auto;padding:70px 5vw}
+h2{font-size:clamp(28px,4vw,44px);text-align:center;margin-bottom:12px}.sub{text-align:center;color:var(--mut);margin-bottom:44px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.f{padding:28px;transition:.3s}.f:hover{transform:translateY(-8px);border-color:var(--p2);box-shadow:0 20px 50px -20px var(--p)}
+.f .ic{font-size:30px;width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,rgba(255,122,61,.25),rgba(124,92,255,.25));margin-bottom:16px}
+.f h3{margin-bottom:8px}.f p{color:var(--mut);font-size:15px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;counter-reset:s}
+.steps .card{padding:26px;position:relative}.steps .card:before{counter-increment:s;content:counter(s);font-size:54px;font-weight:800;opacity:.15;position:absolute;top:6px;inset-inline-end:16px}
+.steps p{color:var(--mut);font-size:14px;margin-top:6px}
+.band{text-align:center;padding:60px 5vw;margin:30px 5vw 0;border-radius:28px;background:linear-gradient(135deg,rgba(255,122,61,.25),rgba(124,92,255,.3));border:1px solid var(--line)}
+footer{text-align:center;color:var(--mut);padding:40px;font-size:14px}
+@media(max-width:900px){.hero{grid-template-columns:1fr;text-align:center}.hero p{margin:auto}.cta{justify-content:center}.grid,.steps{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.grid,.steps{grid-template-columns:1fr}.phone{width:250px}}
+</style></head><body>
+<div class="orbs"><b></b><b></b><b></b></div>
+<nav><div class="logo"><i>B</i>Booming</div><div class="r"><button class="lang" onclick="toggleLang()"></button><a class="btn sm" href="/checkin.html" data-i="nav_ci"></a><a class="btn sm pri" href="/admin.html" data-i="nav_ad"></a></div></nav>
+<header class="hero"><div>
+<span class="tag" data-i="tag"></span><h1><span data-i="h1a"></span> <span class="grad" data-i="h1b"></span></h1><p data-i="hp"></p>
+<div class="cta"><a class="btn pri" href="/admin.html" data-i="c1"></a><a class="btn" href="/checkin.html" data-i="c2"></a></div></div>
+<div><div class="phone"><div class="logo" style="font-size:17px"><i style="width:26px;height:26px;font-size:14px;border-radius:8px">B</i>Booming</div><div class="qr" id="qr"></div>
+<div style="text-align:center;font-weight:700;letter-spacing:4px;font-size:20px">K7M2QX</div><div style="text-align:center;color:var(--mut);font-size:12px;margin-top:4px" data-i="scan"></div><div class="toast">✅ <span data-i="toast"></span></div></div></div></header>
+<div class="stats reveal"><div class="card"><b data-n="100" data-s="%">0</b><span data-i="s1"></span></div><div class="card"><b data-n="3" data-s="s">0</b><span data-i="s2"></span></div><div class="card"><b data-n="24" data-s="/7">0</b><span data-i="s3"></span></div><div class="card"><b data-n="2" data-s="">0</b><span data-i="s4"></span></div></div>
+<section id="f"><h2 data-i="fh"></h2><p class="sub" data-i="fs"></p><div class="grid">
+<div class="card f reveal"><div class="ic">📲</div><h3 data-i="f1"></h3><p data-i="f1d"></p></div>
+<div class="card f reveal"><div class="ic">🔔</div><h3 data-i="f2"></h3><p data-i="f2d"></p></div>
+<div class="card f reveal"><div class="ic">🎯</div><h3 data-i="f3"></h3><p data-i="f3d"></p></div>
+<div class="card f reveal"><div class="ic">📊</div><h3 data-i="f4"></h3><p data-i="f4d"></p></div>
+<div class="card f reveal"><div class="ic">💸</div><h3 data-i="f5"></h3><p data-i="f5d"></p></div>
+<div class="card f reveal"><div class="ic">🛡️</div><h3 data-i="f6"></h3><p data-i="f6d"></p></div></div></section>
+<section><h2 data-i="hh"></h2><p class="sub" data-i="hs"></p><div class="steps">
+<div class="card reveal"><h3 data-i="h1t"></h3><p data-i="h1d"></p></div><div class="card reveal"><h3 data-i="h2t"></h3><p data-i="h2d"></p></div><div class="card reveal"><h3 data-i="h3t"></h3><p data-i="h3d"></p></div><div class="card reveal"><h3 data-i="h4t"></h3><p data-i="h4d"></p></div></div></section>
+<div class="band reveal"><h2 data-i="bh"></h2><p class="sub" data-i="bs"></p><a class="btn pri" href="/admin.html" data-i="c1"></a></div>
+<footer>© Booming 2026</footer>
+<script>
+window.I18N={en:{nav_ci:"Check in",nav_ad:"Admin",tag:"Sales attendance & performance",h1a:"Every salesperson.",h1b:"On time. On target.",hp:"Booming tracks check-in and check-out with a personal QR or code, shows live who is in the field, and measures every salesperson against their target.",c1:"Open dashboard",c2:"Salesperson check-in",scan:"Scan your personal QR or enter your code",toast:"Omar checked in 08:42",s1:"Personal codes",s2:"Seconds to check in",s3:"Live monitoring",s4:"Languages",fh:"Everything for your sales team",fs:"One place for attendance, targets, leads and requests.",f1:"QR / code check-in",f1d:"Each salesperson has a unique QR and code. One scan from the phone, no app to install.",f2:"Live alerts",f2d:"You see every check-in and check-out the moment it happens on your dashboard.",f3:"Targets & achievement",f3d:"Set a monthly target per salesperson and see the achieved percentage at a glance.",f4:"Daily & monthly reports",f4d:"Days present, hours, late arrivals, leads and revenue. Export to CSV.",f5:"Advance requests",f5d:"Salespeople request a salary advance from their phone. You approve or reject.",f6:"Private complaints",f6d:"A direct, private channel from the salesperson to the owner.",hh:"How it works",hs:"Four simple steps.",h1t:"Add salesperson",h1d:"Enter name and target. A unique QR and code are created.",h2t:"Share the QR",h2d:"Send or print the QR. They keep it on their phone.",h3t:"Scan to check in",h3d:"Scan or type the code. Check-in and check-out are saved.",h4t:"Follow performance",h4d:"Live log, reports and target progress for everyone.",bh:"Ready to boom?",bs:"Open the dashboard and add your first salesperson."},
+ar:{nav_ci:"تسجيل حضور",nav_ad:"الإدارة",tag:"حضور وأداء فريق المبيعات",h1a:"كل مندوب مبيعات.",h1b:"في موعده. على هدفه.",hp:"بوومينج يسجل الحضور والانصراف بكود أو QR خاص بكل مندوب، ويعرض لك مباشرة من في الميدان، ويقيس أداء كل مندوب مقابل هدفه.",c1:"افتح لوحة التحكم",c2:"تسجيل حضور المندوب",scan:"امسح الـQR الخاص بك أو اكتب الكود",toast:"عمر سجل حضور 08:42",s1:"كود شخصي",s2:"ثواني للتسجيل",s3:"متابعة لحظية",s4:"لغات",fh:"كل ما يحتاجه فريق المبيعات",fs:"مكان واحد للحضور والأهداف والعملاء والطلبات.",f1:"حضور بالـQR أو الكود",f1d:"لكل مندوب QR وكود فريد. مسحة واحدة من الموبايل بدون تحميل تطبيق.",f2:"تنبيهات لحظية",f2d:"تشوف كل حضور وانصراف لحظة حدوثه على لوحتك.",f3:"الهدف ونسبة التحقيق",f3d:"حدد هدف شهري لكل مندوب وشوف النسبة المحققة بنظرة.",f4:"تقارير يومية وشهرية",f4d:"أيام الحضور والساعات والتأخير والعملاء والإيرادات. تصدير CSV.",f5:"طلبات السلفة",f5d:"المندوب يطلب سلفة من موبايله وأنت توافق أو ترفض.",f6:"شكاوى خاصة",f6d:"قناة مباشرة وسرية من المندوب لصاحب الشركة.",hh:"إزاي بيشتغل",hs:"أربع خطوات بسيطة.",h1t:"أضف مندوب",h1d:"اكتب الاسم والهدف. يتم إنشاء QR وكود فريد.",h2t:"شارك الـQR",h2d:"ابعته أو اطبعه. المندوب يحتفظ به على موبايله.",h3t:"امسح وسجّل",h3d:"امسح أو اكتب الكود. يتم حفظ الحضور والانصراف.",h4t:"تابع الأداء",h4d:"سجل مباشر وتقارير وتقدم الهدف للجميع.",bh:"جاهز تفجّرها؟",bs:"افتح لوحة التحكم وأضف أول مندوب."}};
+</script><script src="common.js"></script><script>
+const q=document.getElementById('qr');for(let i=0;i<81;i++){const s=document.createElement('s');s.style.opacity=Math.random()<.45?0:1;q.appendChild(s)}
+function count(){document.querySelectorAll('[data-n]').forEach(e=>{const n=+e.dataset.n;let c=0;const id=setInterval(()=>{c+=Math.max(1,n/40);if(c>=n){c=n;clearInterval(id)}e.textContent=Math.round(c)+e.dataset.s},30)})}
+applyLang();reveal();setTimeout(count,400);
+</script></body></html>
