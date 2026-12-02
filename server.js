@@ -11,7 +11,11 @@ const DATA = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 const NOTIFY_EMAIL = process.env.NOTIFY_EMAIL || '';       // owner email
 const NOTIFY_WEBHOOK = process.env.NOTIFY_WEBHOOK_URL || ''; // future: WhatsApp / Telegram bridge
 const PUB = __dirname; // flat layout: only these files are public
-const STATIC = new Set(['index.html', 'admin.html', 'checkin.html', 'common.css', 'common.js']);
+const STATIC = new Set(['index.html', 'admin.html', 'checkin.html', 'qr.html', 'common.css', 'common.js']);
+const QR_SECRET = process.env.QR_SECRET || crypto.randomBytes(24).toString('hex');
+const QR_WIN = 30000; // QR changes every 30 seconds
+const qrTok = (w) => crypto.createHmac('sha256', QR_SECRET).update(String(w)).digest('hex').slice(0, 20);
+const qrValid = (t) => { const w = Math.floor(Date.now() / QR_WIN); t = String(t || ''); return t.length === 20 && (t === qrTok(w) || t === qrTok(w - 1)); };
 
 // ---------- tiny JSON store ----------
 let db = { salespeople: [], attendance: [], leads: [], notifications: [], requests: [] };
@@ -41,7 +45,8 @@ async function init() {
     } catch (e) { console.error('Postgres failed, using file:', e.message); pool = null; }
   }
 
-  if (!db.salespeople.length && process.env.SEED_DEMO !== 'false') {
+  if (!db.v3clean) { db = { salespeople: [], attendance: [], leads: [], notifications: [], requests: [], v3clean: true }; save(); }
+  if (!db.salespeople.length && process.env.SEED_DEMO === 'force') {
   const names = [['Omar Hassan','عمر حسن','Team A'],['Sara Adel','سارة عادل','Team A'],['Karim Nabil','كريم نبيل','Team B'],['Mona Samir','منى سمير','Team B'],['Youssef Ali','يوسف علي','Team C'],['Nour Tarek','نور طارق','Team C']];
   names.forEach(([en, ar, team], i) => db.salespeople.push({ id: uid(), name: en, nameAr: ar, phone: '+2010000000' + (10 + i), team, code: newCode(), active: true, target: 2500000 + i * 1000000, created: Date.now() }));
   const now = Date.now();
@@ -95,17 +100,25 @@ function lateStatus(ts) {
   const m = +p.find(x => x.type === 'hour').value % 24 * 60 + +p.find(x => x.type === 'minute').value;
   if (m <= START_MIN) return 'ontime'; if (m <= HALF_AFTER) return 'grace'; if (m <= FULL_AFTER) return 'half'; return 'full';
 }
+function cairoMin(ts) {
+  const p = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(ts));
+  return +p.find(x => x.type === 'hour').value % 24 * 60 + +p.find(x => x.type === 'minute').value;
+}
+const lateMinutes = (ts) => Math.max(0, cairoMin(ts) - START_MIN);
+const workedMin = (r) => r.out ? Math.round((r.out - r.in) / 60000) : 0;
 function monthReport(month) {
   const rows = db.salespeople.filter(s => s.active).map(s => {
     const recs = db.attendance.filter(a => a.salesId === s.id && a.day.startsWith(month));
     const days = new Set(recs.map(r => r.day)).size;
     const ms = recs.reduce((t, r) => t + ((r.out || r.in) - r.in), 0);
     const st = recs.map(r => lateStatus(r.in));
+    const lateMin = recs.reduce((t, r) => t + lateMinutes(r.in), 0);
+    const done = recs.filter(r => r.out), overMin = done.reduce((t, r) => t + Math.max(0, workedMin(r) - WORK_HOURS * 60), 0), shortMin = done.reduce((t, r) => t + Math.max(0, WORK_HOURS * 60 - workedMin(r)), 0);
     const late = st.filter(x => x !== 'ontime').length, half = st.filter(x => x === 'half').length, full = st.filter(x => x === 'full').length;
     const leads = db.leads.filter(l => l.salesId === s.id && new Date(l.created).toISOString().startsWith(month));
     const won = leads.filter(l => l.status === 'won');
     const revenue = won.reduce((t, l) => t + l.value, 0), target = s.target || 0;
-    return { id: s.id, name: s.name, nameAr: s.nameAr, team: s.team, target, pct: target ? Math.round(revenue / target * 100) : 0, days, hours: +(ms / 36e5).toFixed(1), expected: days * WORK_HOURS, late, half, full, deduct: half * 0.5 + full, leads: leads.length, won: won.length, revenue };
+    return { id: s.id, name: s.name, nameAr: s.nameAr, team: s.team, target, pct: target ? Math.round(revenue / target * 100) : 0, met: target > 0 && revenue >= target, lateMin, overMin, shortMin, days, hours: +(ms / 36e5).toFixed(1), expected: days * WORK_HOURS, late, half, full, deduct: half * 0.5 + full, leads: leads.length, won: won.length, revenue };
   });
   return rows;
 }
@@ -137,15 +150,16 @@ async function api(req, res, url) {
     const b = await body(req); const code = String(b.code || '').trim().toUpperCase();
     const s = db.salespeople.find(x => x.code === code && x.active);
     if (!s) return json(res, 404, { error: 'bad_code' });
+    if (!qrValid(b.t)) return json(res, 403, { error: 'bad_qr' });
     const now = Date.now(), day = dayKey(new Date(now));
     const lat = typeof b.lat === 'number' ? b.lat : null, lon = typeof b.lon === 'number' ? b.lon : null;
     let open = db.attendance.find(a => a.salesId === s.id && a.day === day && !a.out);
-    let type;
-    if (open) { if (now - open.in < 60000) return json(res, 429, { error: 'too_soon' }); open.out = now; type = 'out'; }
-    else { db.attendance.push({ id: uid(), salesId: s.id, day, in: now, out: null, lat, lon }); type = 'in'; }
+    let type, rec;
+    if (open) { if (now - open.in < 60000) return json(res, 429, { error: 'too_soon' }); open.out = now; type = 'out'; rec = open; }
+    else { rec = { id: uid(), salesId: s.id, day, in: now, out: null, lat, lon }; db.attendance.push(rec); type = 'in'; }
     save();
     notify({ id: uid(), salesId: s.id, name: s.name, nameAr: s.nameAr, type, ts: now, lat, lon });
-    return json(res, 200, { ok: true, type, name: s.name, nameAr: s.nameAr, ts: now, late: type === 'in' ? lateStatus(now) : null });
+    return json(res, 200, { ok: true, type, name: s.name, nameAr: s.nameAr, ts: now, late: type === 'in' ? lateStatus(now) : null, lateMin: type === 'in' ? lateMinutes(now) : 0, inTs: rec.in, workedMin: type === 'out' ? workedMin(rec) : 0, overMin: type === 'out' ? Math.max(0, workedMin(rec) - WORK_HOURS * 60) : 0, shortMin: type === 'out' ? Math.max(0, WORK_HOURS * 60 - workedMin(rec)) : 0 });
   }
   if (p === '/api/qr' && m === 'GET') {
     if (limited(ip, 30)) return json(res, 429, { error: 'too_many' });
@@ -160,7 +174,7 @@ async function api(req, res, url) {
     if (!s) return json(res, 404, { error: 'bad_code' });
     const month = dayKey(new Date()).slice(0, 7), r = monthReport(month).find(x => x.id === s.id);
     const rec = db.attendance.find(a => a.salesId === s.id && a.day === dayKey(new Date()));
-    return json(res, 200, { name: s.name, nameAr: s.nameAr, status: rec ? (rec.out ? 'out' : 'in') : 'absent', since: rec ? (rec.out || rec.in) : null, report: r, requests: db.requests.filter(q => q.salesId === s.id).sort((a, c) => c.created - a.created).slice(0, 20).map(q => ({ id: q.id, kind: q.kind, amount: q.amount, text: q.text, status: q.status, created: q.created })) });
+    return json(res, 200, { name: s.name, nameAr: s.nameAr, status: rec ? (rec.out ? 'out' : 'in') : 'absent', since: rec ? (rec.out || rec.in) : null, today: rec ? { in: rec.in, out: rec.out, lateMin: lateMinutes(rec.in), late: lateStatus(rec.in), workedMin: workedMin(rec), overMin: Math.max(0, workedMin(rec) - WORK_HOURS * 60), shortMin: rec.out ? Math.max(0, WORK_HOURS * 60 - workedMin(rec)) : 0 } : null, report: r, requests: db.requests.filter(q => q.salesId === s.id).sort((a, c) => c.created - a.created).slice(0, 20).map(q => ({ id: q.id, kind: q.kind, amount: q.amount, text: q.text, status: q.status, created: q.created })) });
   }
   if (p === '/api/request' && m === 'POST') {
     if (limited(ip, 10)) return json(res, 429, { error: 'too_many' });
@@ -197,6 +211,11 @@ async function api(req, res, url) {
       const log = db.attendance.filter(a => a.day === today).sort((a, b) => b.in - a.in);
       const people = db.salespeople.map(s => { const r = log.find(a => a.salesId === s.id); return { ...pub(s), status: r ? (r.out ? 'out' : 'in') : 'absent', since: r ? (r.out || r.in) : null }; });
       return json(res, 200, { people, today: log.map(a => ({ ...a, name: (db.salespeople.find(s => s.id === a.salesId) || {}).name, nameAr: (db.salespeople.find(s => s.id === a.salesId) || {}).nameAr })), notifications: db.notifications.slice(0, 30), leads: db.leads.length, won: db.leads.filter(l => l.status === 'won').length, pending: db.requests.filter(q => q.status === 'pending').length, config: { email: !!(NOTIFY_EMAIL && process.env.SMTP_HOST), webhook: !!NOTIFY_WEBHOOK } });
+    }
+    if (p === '/api/admin/qrscreen') {
+      const w = Math.floor(Date.now() / QR_WIN);
+      const svg = await QRCode.toString(`${baseUrl(req)}/checkin.html?t=${qrTok(w)}`, { type: 'svg', margin: 1, color: { dark: '#14102b', light: '#ffffff' } });
+      return json(res, 200, { tok: qrTok(w), svg, expiresIn: (w + 1) * QR_WIN - Date.now(), win: QR_WIN });
     }
     if (p === '/api/admin/report') { const month = url.searchParams.get('month') || dayKey(new Date()).slice(0, 7); return json(res, 200, { month, rows: monthReport(month) }); }
     if (p === '/api/admin/attendance') {
@@ -241,7 +260,7 @@ async function api(req, res, url) {
     if (mm && m === 'PATCH') { const q = db.requests.find(x => x.id === mm[1]); if (!q) return json(res, 404, { error: 'nf' }); const b = await body(req); if (['pending', 'approved', 'rejected', 'resolved'].includes(b.status)) q.status = b.status; save(); return json(res, 200, q); }
     if (p === '/api/admin/report.csv') {
       const month = url.searchParams.get('month') || dayKey(new Date()).slice(0, 7);
-      const csv = '\ufeffname,team,target,target_pct,days_present,hours,expected_hours,late_days,half_day_deductions,full_day_deductions,deduction_days,leads,won,revenue\n' + monthReport(month).map(r => [r.name, r.team, r.target, r.pct, r.days, r.hours, r.expected, r.late, r.half, r.full, r.deduct, r.leads, r.won, r.revenue].join(',')).join('\n');
+      const csv = '\ufeffname,team,target,target_pct,target_met,days_present,hours,expected_hours,late_days,late_minutes,overtime_minutes,short_minutes,half_day_deductions,full_day_deductions,deduction_days,leads,won,revenue\n' + monthReport(month).map(r => [r.name, r.team, r.target, r.pct, r.met ? 'yes' : 'no', r.days, r.hours, r.expected, r.late, r.lateMin, r.overMin, r.shortMin, r.half, r.full, r.deduct, r.leads, r.won, r.revenue].join(',')).join('\n');
       res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename=booming-${month}.csv` }); return res.end(csv);
     }
   }
