@@ -9,14 +9,12 @@ body{display:grid;place-items:center;min-height:100vh;text-align:center}
 .hide{display:none}h1{font-size:28px;margin:6px 0}
 </style></head><body><div class="orbs"><b></b><b></b><b></b></div>
 <div class="wrapq"><div class="logo" style="justify-content:center"><i>B</i>Booming</div>
-<div id="lg" class="card hide" style="padding:22px;max-width:340px;margin:20px auto"><p class="mut">Admin password / باسورد الإدارة</p><input id="pw" type="password"><button class="btn pri" style="width:100%;justify-content:center;margin-top:12px" onclick="login()">OK</button><div id="e" class="mut"></div></div>
+<div id="lg" class="card hide" style="padding:22px;max-width:360px;margin:20px auto"><p>هذا الجهاز مش جهاز الشركة. افتح الصفحة من شاشة المكتب المفعّلة.</p><p class="mut">This is not a company device. Open this page on the activated office screen.</p><a class="btn" href="/" style="margin-top:12px">Home</a></div>
 <div id="qq" class="hide"><h1>امسح بكاميرا الموبايل للحضور والانصراف</h1><p class="mut">Scan with your phone camera to check in / out</p>
 <div class="qrbox" id="box"></div><div class="bar2"><i id="bar"></i></div><p class="mut" style="margin-top:10px">الكود بيتغير كل 30 ثانية / changes every 30 seconds</p></div></div>
 <script>
 let exp=0,win=30000,busy=false;
-async function load(){if(busy)return;busy=true;try{const r=await fetch('/api/admin/qrscreen');if(r.status===401){document.getElementById('lg').classList.remove('hide');document.getElementById('qq').classList.add('hide');return}
+async function load(){if(busy)return;busy=true;try{const r=await fetch('/api/screen/qr');if(r.status===403){document.getElementById('lg').classList.remove('hide');document.getElementById('qq').classList.add('hide');return}
 const d=await r.json();document.getElementById('lg').classList.add('hide');document.getElementById('qq').classList.remove('hide');document.getElementById('box').innerHTML=d.svg;exp=Date.now()+d.expiresIn;win=d.win}finally{busy=false}}
-async function login(){const r=await fetch('/api/admin/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:document.getElementById('pw').value})});if(!r.ok)return document.getElementById('e').textContent='Wrong password';load()}
-document.getElementById('pw').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
 setInterval(()=>{const left=exp-Date.now();document.getElementById('bar').style.width=Math.max(0,Math.min(100,left/win*100))+'%';if(left<=500&&exp)load()},1000);load();
 </script></body></html>
