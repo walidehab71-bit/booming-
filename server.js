@@ -45,7 +45,7 @@ async function init() {
     } catch (e) { console.error('Postgres failed, using file:', e.message); pool = null; }
   }
 
-  if (!db.v3clean) { db = { salespeople: [], attendance: [], leads: [], notifications: [], requests: [], v3clean: true }; save(); }
+  if (!db.v3clean) { db = { salespeople: [], attendance: [], leads: [], notifications: [], requests: [], devices: db.devices || [], v3clean: true }; save(); }
   if (!db.salespeople.length && process.env.SEED_DEMO === 'force') {
   const names = [['Omar Hassan','عمر حسن','Team A'],['Sara Adel','سارة عادل','Team A'],['Karim Nabil','كريم نبيل','Team B'],['Mona Samir','منى سمير','Team B'],['Youssef Ali','يوسف علي','Team C'],['Nour Tarek','نور طارق','Team C']];
   names.forEach(([en, ar, team], i) => db.salespeople.push({ id: uid(), name: en, nameAr: ar, phone: '+2010000000' + (10 + i), team, code: newCode(), active: true, target: 2500000 + i * 1000000, created: Date.now() }));
@@ -88,6 +88,7 @@ const rate = new Map();
 function limited(ip, max = 20) { const k = ip + Math.floor(Date.now() / 60000); const c = (rate.get(k) || 0) + 1; rate.set(k, c); if (rate.size > 5000) rate.clear(); return c > max; }
 const json = (res, code, obj) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(obj)); };
 const body = (req) => new Promise((ok) => { let b = ''; req.on('data', c => { b += c; if (b.length > 1e5) req.destroy(); }); req.on('end', () => { try { ok(JSON.parse(b || '{}')); } catch { ok({}); } }); });
+const isDevice = (req) => { const m = /bm_dev=([a-f0-9]+)/.exec(req.headers.cookie || ''); return !!(m && (db.devices || []).some(d => d.tok === m[1])); };
 const isAdmin = (req) => { const m = /bm_admin=([a-f0-9]+)/.exec(req.headers.cookie || ''); return m && sessions.has(m[1]); };
 const pub = (s) => ({ selfReg: !!s.selfReg, target: s.target || 0, id: s.id, name: s.name, nameAr: s.nameAr, phone: s.phone, team: s.team, code: s.code, active: s.active });
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
@@ -187,6 +188,13 @@ async function api(req, res, url) {
     notify({ id: uid(), salesId: s.id, name: s.name, nameAr: s.nameAr, type: b.kind, ts: q.created });
     return json(res, 200, { ok: true });
   }
+  if (p === '/api/screen/status') return json(res, 200, { ok: isDevice(req) || !!isAdmin(req) });
+  if (p === '/api/screen/qr') {
+    if (!(isDevice(req) || isAdmin(req))) return json(res, 403, { error: 'not_company_device' });
+    const w = Math.floor(Date.now() / QR_WIN);
+    const svg = await QRCode.toString(`${baseUrl(req)}/checkin.html?t=${qrTok(w)}`, { type: 'svg', margin: 1, color: { dark: '#14102b', light: '#ffffff' } });
+    return json(res, 200, { svg, expiresIn: (w + 1) * QR_WIN - Date.now(), win: QR_WIN });
+  }
   if (p === '/api/admin/login' && m === 'POST') {
     if (limited(ip, 8)) return json(res, 429, { error: 'too_many' });
     const b = await body(req);
@@ -212,6 +220,16 @@ async function api(req, res, url) {
       const people = db.salespeople.map(s => { const r = log.find(a => a.salesId === s.id); return { ...pub(s), status: r ? (r.out ? 'out' : 'in') : 'absent', since: r ? (r.out || r.in) : null }; });
       return json(res, 200, { people, today: log.map(a => ({ ...a, name: (db.salespeople.find(s => s.id === a.salesId) || {}).name, nameAr: (db.salespeople.find(s => s.id === a.salesId) || {}).nameAr })), notifications: db.notifications.slice(0, 30), leads: db.leads.length, won: db.leads.filter(l => l.status === 'won').length, pending: db.requests.filter(q => q.status === 'pending').length, config: { email: !!(NOTIFY_EMAIL && process.env.SMTP_HOST), webhook: !!NOTIFY_WEBHOOK } });
     }
+    if (p === '/api/admin/devices' && m === 'GET') return json(res, 200, { rows: (db.devices || []).map(d => ({ id: d.id, name: d.name, created: d.created })), here: isDevice(req) });
+    if (p === '/api/admin/devices' && m === 'POST') {
+      const b = await body(req); db.devices = db.devices || [];
+      const d = { id: uid(), tok: crypto.randomBytes(24).toString('hex'), name: String(b.name || 'Company screen').slice(0, 40), created: Date.now() };
+      db.devices.push(d); save();
+      res.writeHead(200, { 'content-type': 'application/json', 'set-cookie': `bm_dev=${d.tok}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000` });
+      return res.end(JSON.stringify({ ok: true, id: d.id }));
+    }
+    const dm = /^\/api\/admin\/devices\/(\w+)$/.exec(p);
+    if (dm && m === 'DELETE') { db.devices = (db.devices || []).filter(d => d.id !== dm[1]); save(); return json(res, 200, { ok: true }); }
     if (p === '/api/admin/qrscreen') {
       const w = Math.floor(Date.now() / QR_WIN);
       const svg = await QRCode.toString(`${baseUrl(req)}/checkin.html?t=${qrTok(w)}`, { type: 'svg', margin: 1, color: { dark: '#14102b', light: '#ffffff' } });
@@ -267,13 +285,14 @@ async function api(req, res, url) {
   json(res, 404, { error: 'nf' });
 }
 
-init().then(() => {
+db.devices = db.devices || [];
+init().then(() => { db.devices = db.devices || [];
 http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
     let f = url.pathname === '/' ? '/index.html' : url.pathname;
-    if (f === '/admin') f = '/admin.html'; if (f === '/checkin') f = '/checkin.html';
+    if (f === '/admin') f = '/admin.html'; if (f === '/checkin') f = '/checkin.html'; if (f === '/signup') f = '/checkin.html'; if (f === '/screen') f = '/qr.html';
     const fp = path.join(PUB, path.normalize(f).replace(/^(\.\.[\/\\])+/, ''));
     if (!STATIC.has(path.basename(fp)) || path.dirname(fp) !== PUB || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) { res.writeHead(404); return res.end('Not found'); }
     res.writeHead(200, { 'content-type': MIME[path.extname(fp)] || 'application/octet-stream', 'x-content-type-options': 'nosniff' });
